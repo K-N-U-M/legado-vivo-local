@@ -3,25 +3,46 @@ import { toast } from './utils/dom.js';
 
 const STATE_KEY_LOCAL = 'legado_vivo_local_state_v1';
 
+async function requestPersistentStorage() {
+  if (!navigator.storage?.persist) return false;
+  try {
+    const already = await navigator.storage.persisted?.();
+    if (already) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return false;
+  }
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    return;
+  }
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}
+
 async function bootstrap() {
+  registerServiceWorker();
+  await requestPersistentStorage();
+
   const health = await storageService.checkHealth();
   if (health?.ok) {
     const diskState = await storageService.loadState();
     if (diskState && typeof diskState === 'object') {
       try {
-        // Sincronizar la fuente local en disco antes de arrancar la UI
         localStorage.setItem('legado_vivo_v3', JSON.stringify(diskState));
       } catch {}
     }
 
-    // Espejo automático de cada guardado hacia ./data/state.json sin claves secretas
     const origSetItem = localStorage.setItem.bind(localStorage);
     localStorage.setItem = (key, value) => {
       origSetItem(key, value);
       if (key === 'legado_vivo_v3') {
         try {
-          const parsed = JSON.parse(value);
-          storageService.saveState(parsed);
+          storageService.saveState(JSON.parse(value));
         } catch {}
       }
       if (key === STATE_KEY_LOCAL) {

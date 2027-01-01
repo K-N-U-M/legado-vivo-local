@@ -5,6 +5,10 @@ export const storageService = {
   serverOnline: false,
 
   async checkHealth() {
+    if (location.hostname.endsWith('.github.io')) {
+      this.serverOnline = false;
+      return null;
+    }
     try {
       const resp = await fetch('/api/health', { cache: 'no-store' });
       if (!resp.ok) throw new Error('offline');
