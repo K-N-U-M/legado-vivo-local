@@ -1,0 +1,13 @@
+{
+  "name": "legado-vivo-local",
+  "version": "1.0.0",
+  "description": "Legado Vivo — Aplicación local modular para entrevistas en vídeo, línea de vida y conversación con IA",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
